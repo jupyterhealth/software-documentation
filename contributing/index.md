@@ -46,12 +46,14 @@ Every pull request **must** include tests that cover the code you added or chang
 pytest
 
 # Run a specific test file
-pytest tests/test_model_methods.py
+pytest tests/backend/test_model_methods.py
 ```
+
+The MCP server has its own environment, so its tests [run separately](../jhe/mcp-server.md#running-tests) from `mcp_server/`.
 
 ### Writing Tests
 
-- Place test files in `tests/` with the naming convention `test_<module>.py`.
+- Place backend test files in `tests/backend/` with the naming convention `test_<module>.py`.
 - Keep test methods focused: one assertion per behavior, descriptive method names.
 
 ## Pull Request Checklist

@@ -142,6 +142,8 @@ The server is configured entirely via environment variables (or secrets in produ
 | `MCP_ALLOWED_REDIRECTS`  | No       | Comma-separated list of non-loopback redirect URIs to allow (for additional MCP client types).                                                                                                                                                                                                                                                            |
 | `MCP_HTTP_PORT`          | No       | Port the HTTP server listens on (default: `8401`).                                                                                                                                                                                                                                                                                                        |
 | `MCP_REQUIRE_AUDIENCE`   | No       | When `true`, reject tokens whose audience can't be confirmed via JHE introspection (fail closed). Default `false` (dev): fall back to userinfo-only validation. Set `true` in production.                                                                                                                                                                 |
+| `MCP_SSL_CERTFILE`       | No       | Path to the PEM certificate (or certificate chain) the server presents over HTTPS. Set it together with `MCP_SSL_KEYFILE`. With only one set, the server refuses to start. With neither, it serves plain HTTP.                                                                                                                                            |
+| `MCP_SSL_KEYFILE`        | No       | Path to the certificate's PEM private key, without a passphrase.                                                                                                                                                                                                                                                                                          |
 | `JHE_AUTHORIZE_ENDPOINT` | No       | JHE's authorization endpoint (default: `<JHE_BASE_URL>/o/authorize/`). Set it when the user's browser reaches JHE at a different address than the MCP server does, as in the local Docker stack.                                                                                                                                                          |
 | `JHE_TOKEN_ENDPOINT`     | No       | JHE's token endpoint (default: `<JHE_BASE_URL>/o/token/`).                                                                                                                                                                                                                                                                                                |
 | `JHE_USERINFO_ENDPOINT`  | No       | JHE's userinfo endpoint (default: `<JHE_BASE_URL>/o/userinfo/`).                                                                                                                                                                                                                                                                                          |
@@ -219,8 +221,9 @@ The MCP server exposes the following tools to LLM clients. Every tool runs as th
 
 The observation and patient-search tools use JHE's FHIR search support (the `date` search parameter, `_summary=count`, `_sort`, and the Patient search parameters). **Deploy order matters:** roll out a JHE backend that has this search support before deploying the MCP server against it — an older backend silently ignores unknown search parameters, which corrupts sorted queries rather than merely widening date windows. When the backend publishes a CapabilityStatement (`/FHIR/R5/metadata`), the MCP server checks requested search parameters against it and returns a clear error for unsupported ones instead of letting them be silently ignored; against a backend without the endpoint it falls back to sending them as-is.
 
-**Studies:**
+**Organizations and studies:**
 
+- **`list_organizations`** - Lists the organizations the authenticated user can see, with each one's type, parent organization and the user's role there (if any).
 - **`get_study_count`** - Returns the total number of studies the authenticated user can access.
 - **`list_studies`** - Lists all studies visible to the authenticated user, with key metadata.
 - **`get_study_metadata`** - Retrieves detailed metadata for a specific study by ID.
@@ -228,9 +231,15 @@ The observation and patient-search tools use JHE's FHIR search support (the `dat
 
 **Patients:**
 
-- **`search_patients`** - Finds patients by `name`/`family`/`given` (case-insensitive prefix match; a comma ORs values) and/or `birthdate` (`YYYY-MM-DD`, optional `ge`/`le`/`gt`/`lt` prefix), returning a page of slim demographics. At least one criterion is required; `limit` is capped at 1000.
+- **`search_patients`** - Finds patients by `name`/`family`/`given` (case-insensitive prefix match; a comma ORs values), `birthdate` (`YYYY-MM-DD`, optional `ge`/`le`/`gt`/`lt` prefix) and/or `identifier` (exact match on an external ID such as an MRN), returning a page of slim demographics. At least one criterion is required; `limit` is capped at 1000.
 - **`get_patient_demographics`** - Returns demographic information for a specific patient by patient ID.
 - **`get_patient_date_range`** - Returns the earliest and latest observation dates and total count for a patient, using two small server-side sorted probes (no paging through records).
+- **`get_patient_consents`** - Returns what a patient has agreed to share, per study, including the studies still waiting for an answer.
+
+**Clinical records:**
+
+- **`summarize_patient_records`** - Returns how many imported records a patient has of each FHIR resource type (`{resource_type: count}`). Covers records imported from an EHR or a questionnaire, not device observations.
+- **`get_patient_records`** - Fetches one page of a patient's imported records of one FHIR resource type (e.g. `Condition`, `MedicationRequest`, `QuestionnaireResponse`), as raw FHIR.
 
 **Observations:**
 

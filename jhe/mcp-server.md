@@ -8,20 +8,20 @@ This page is the single onboarding doc for the MCP server: how it works, how to 
 
 The server lives in the [`mcp_server/`](https://github.com/jupyterhealth/jupyterhealth-exchange/tree/main/mcp_server) directory of the JHE repository and is an **optional, standalone service** - it is deployed independently and is not part of a JHE deployment.
 
-| What                              | Where                                                                                                                                                                                                        |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Streamable HTTP server (`/mcp`)   | [`src/jhe_mcp/server_http.py`](https://github.com/jupyterhealth/jupyterhealth-exchange/blob/main/mcp_server/src/jhe_mcp/server_http.py)                                                                      |
-| stdio server (fallback transport) | [`src/jhe_mcp/server_stdio.py`](https://github.com/jupyterhealth/jupyterhealth-exchange/blob/main/mcp_server/src/jhe_mcp/server_stdio.py)                                                                    |
-| OAuth broker + flow               | [`src/jhe_mcp/auth/`](https://github.com/jupyterhealth/jupyterhealth-exchange/tree/main/mcp_server/src/jhe_mcp/auth)                                                                                         |
-| Tool definitions                  | [`src/jhe_mcp/tools/`](https://github.com/jupyterhealth/jupyterhealth-exchange/tree/main/mcp_server/src/jhe_mcp/tools)                                                                                       |
-| JHE FHIR/REST client              | [`src/jhe_mcp/fhir/`](https://github.com/jupyterhealth/jupyterhealth-exchange/tree/main/mcp_server/src/jhe_mcp/fhir)                                                                                         |
-| OMH schema registry               | [`src/jhe_mcp/omh_registry.py`](https://github.com/jupyterhealth/jupyterhealth-exchange/blob/main/mcp_server/src/jhe_mcp/omh_registry.py)                                                                    |
-| Configuration (env vars)          | [`src/jhe_mcp/config.py`](https://github.com/jupyterhealth/jupyterhealth-exchange/blob/main/mcp_server/src/jhe_mcp/config.py)                                                                                |
-| Container / deploy                | [`Dockerfile`](https://github.com/jupyterhealth/jupyterhealth-exchange/blob/main/mcp_server/Dockerfile), [`fly.toml`](https://github.com/jupyterhealth/jupyterhealth-exchange/blob/main/mcp_server/fly.toml) |
-| JHE-side reproducible client seed | [`core/management/commands/seed.py`](https://github.com/jupyterhealth/jupyterhealth-exchange/blob/main/core/management/commands/seed.py) (`seed_mcp_broker_application`)                                     |
-| Tests                             | [`tests/`](https://github.com/jupyterhealth/jupyterhealth-exchange/tree/main/mcp_server/tests)                                                                                                               |
+| What                              | Where                                                                                                                                                                                                                                                                                                                       |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Streamable HTTP server (`/mcp`)   | [`src/jhe_mcp/server_http.py`](https://github.com/jupyterhealth/jupyterhealth-exchange/blob/main/mcp_server/src/jhe_mcp/server_http.py)                                                                                                                                                                                     |
+| stdio server (fallback transport) | [`src/jhe_mcp/server_stdio.py`](https://github.com/jupyterhealth/jupyterhealth-exchange/blob/main/mcp_server/src/jhe_mcp/server_stdio.py)                                                                                                                                                                                   |
+| OAuth broker + flow               | [`src/jhe_mcp/auth/`](https://github.com/jupyterhealth/jupyterhealth-exchange/tree/main/mcp_server/src/jhe_mcp/auth)                                                                                                                                                                                                        |
+| Tool definitions                  | [`src/jhe_mcp/tools/`](https://github.com/jupyterhealth/jupyterhealth-exchange/tree/main/mcp_server/src/jhe_mcp/tools)                                                                                                                                                                                                      |
+| JHE FHIR/REST client              | [`src/jhe_mcp/fhir/`](https://github.com/jupyterhealth/jupyterhealth-exchange/tree/main/mcp_server/src/jhe_mcp/fhir)                                                                                                                                                                                                        |
+| OMH schema registry               | [`src/jhe_mcp/omh_registry.py`](https://github.com/jupyterhealth/jupyterhealth-exchange/blob/main/mcp_server/src/jhe_mcp/omh_registry.py)                                                                                                                                                                                   |
+| Configuration (env vars)          | [`src/jhe_mcp/config.py`](https://github.com/jupyterhealth/jupyterhealth-exchange/blob/main/mcp_server/src/jhe_mcp/config.py)                                                                                                                                                                                               |
+| Container / deploy                | [`Dockerfile`](https://github.com/jupyterhealth/jupyterhealth-exchange/blob/main/mcp_server/Dockerfile)                                                                                                                                                                                                                     |
+| JHE-side reproducible client seed | [`core/management/commands/seed.py`](https://github.com/jupyterhealth/jupyterhealth-exchange/blob/main/core/management/commands/seed.py) (`seed_mcp_broker_application`), [`sync_mcp_oauth_client.py`](https://github.com/jupyterhealth/jupyterhealth-exchange/blob/main/core/management/commands/sync_mcp_oauth_client.py) |
+| Tests                             | [`tests/`](https://github.com/jupyterhealth/jupyterhealth-exchange/tree/main/mcp_server/tests)                                                                                                                                                                                                                              |
 
-> In the examples below, replace `<your-mcp-host>` with the public host of your MCP server. The current reference/dev deployment runs on [Fly.io](https://fly.io) at `https://jhe-mcp.fly.dev`; treat that URL as an example, not a stable public service.
+> In the examples below, replace `<your-mcp-host>` with the public host of your MCP server.
 
 ## Architecture
 
@@ -57,7 +57,7 @@ LLM Client (e.g. Claude Desktop)
 
 > **Two distinct OAuth identities - don't conflate them:**
 >
-> - **MCP server ↔ JHE:** the MCP server is a **confidential** OAuth client of JHE, holding `JHE_CLIENT_ID` + `JHE_CLIENT_SECRET`. These live **only in the server deployment** (e.g. Fly secrets) and are never seen by end users.
+> - **MCP server ↔ JHE:** the MCP server is a **confidential** OAuth client of JHE, holding `JHE_CLIENT_ID` + `JHE_CLIENT_SECRET`. These live **only in the server deployment** (the hosting platform's secret store) and are never seen by end users.
 > - **LLM client ↔ MCP server:** the LLM client authenticates to the broker as a **public** client - a `client_id` only, **no secret**. The end user's actual identity is established by logging in at JHE with their own credentials.
 
 The server speaks the modern MCP **Streamable HTTP transport** at `/mcp` and implements **OAuth 2.0 Dynamic Client Registration (DCR, RFC 7591)** plus discovery metadata (RFC 9728 / RFC 8414). Clients **connect directly to the URL and register themselves** - no bridge and no manually-issued client ID required.
@@ -107,33 +107,47 @@ Navigate to `https://<jhe-host>/admin/oauth2_provider/application/add/` and fill
 
 ### Reproducible JHE-side seeding (optional)
 
-Manual registration above is a one-time setup. To make the broker's JHE OAuth application **reproducible** - so a fresh `python manage.py seed` recreates it (as a confidential client with `skip_authorization=True`, i.e. no consent prompt) instead of needing the admin UI - set the **same** credentials on the **JHE deployment** too:
+Manual registration above is a one-time setup. To make the broker's JHE OAuth application **reproducible** instead of needing the admin UI, set the **same** credentials on the **JHE deployment** too. All three variables are required:
 
 ```bash
 # on the JHE deployment
 MCP_OAUTH_CLIENT_ID=<client_id>
 MCP_OAUTH_CLIENT_SECRET=<client_secret>
-# optional: set to match your MCP host's /oauth/callback.
-# Defaults to https://jhe-mcp.fly.dev/oauth/callback, so non-reference deployments must set it.
 MCP_OAUTH_REDIRECT_URI=https://<your-mcp-host>/oauth/callback
 ```
 
-`seed.py::seed_mcp_broker_application` reads these and creates/updates the `JHE MCP Server` application; when they are unset (local/CI seeds) it is skipped. They must match the `JHE_CLIENT_ID` / `JHE_CLIENT_SECRET` set on the MCP server (see [Configuration](#configuration)) so the broker can authenticate against the seeded record.
+Then run:
+
+```bash
+python manage.py sync_mcp_oauth_client
+```
+
+The command creates or updates the `JHE MCP Server` application (as a confidential client, with `skip_authorization=True` on creation, i.e. no consent prompt) and prints `created`, `updated` or `unchanged`. It is safe to run again, for example to rotate the secret. If a variable is missing, it fails and changes nothing.
+
+`python manage.py seed` runs the same step on a fresh database, and skips it when any of the three is unset (local/CI seeds).
+
+The client ID and secret must match the `JHE_CLIENT_ID` / `JHE_CLIENT_SECRET` set on the MCP server (see [Configuration](#configuration)) so the broker can authenticate against this application.
 
 ## Configuration
 
 The server is configured entirely via environment variables (or secrets in production).
 
-| Variable                | Required | Purpose                                                                                                                                                                                                                                                                                                                                                                                     |
-| ----------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `JHE_BASE_URL`          | Yes      | Base URL of the JHE instance (e.g. `https://jhe.fly.dev`). This is what aims the server at a particular JHE.                                                                                                                                                                                                                                                                                |
-| `JHE_CLIENT_ID`         | Yes      | The broker's **confidential** OAuth client ID at JHE (server-side only; never given to end users or LLM clients).                                                                                                                                                                                                                                                                           |
-| `JHE_CLIENT_SECRET`     | No       | The broker's confidential client secret at JHE. You do not pick this value - JHE generates it: django-oauth-toolkit pre-fills the **Client secret** field on the registration form (see [Registering the OAuth Client](#registering-the-oauth-client-in-jhe)), and copy it immediately because it is hashed on save and never shown again. Required for a confidential client; recommended. |
-| `MCP_RESOURCE_URL`      | Yes      | Public URL of this MCP server (e.g. `https://<your-mcp-host>`). Must be the server's own public URL. **If unset it silently defaults to the reference host `https://jhe-mcp.fly.dev`** rather than erroring - so every non-reference deployment must set it, or its discovery metadata (RFC 9728 / RFC 8414) will advertise the reference host instead of itself.                           |
-| `MCP_BROKER_KEY`        | Yes      | Random secret used to encrypt OAuth state and authorization codes. **Must be at least 32 characters** or the server refuses to start. Generate with `python -c "import secrets; print(secrets.token_urlsafe(32))"` (yields ~43 characters).                                                                                                                                                 |
-| `MCP_ALLOWED_REDIRECTS` | No       | Comma-separated list of non-loopback redirect URIs to allow (for additional MCP client types).                                                                                                                                                                                                                                                                                              |
-| `MCP_HTTP_PORT`         | No       | Port the HTTP server listens on (default: `8401`).                                                                                                                                                                                                                                                                                                                                          |
-| `MCP_REQUIRE_AUDIENCE`  | No       | When `true`, reject tokens whose audience can't be confirmed via JHE introspection (fail closed). Default `false` (dev): fall back to userinfo-only validation. Set `true` in production.                                                                                                                                                                                                   |
+| Variable                 | Required | Purpose                                                                                                                                                                                                                                                                                                                                                   |
+| ------------------------ | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JHE_BASE_URL`           | Yes      | Base URL of the JHE instance (e.g. `https://<jhe-host>`). This is what aims the server at a particular JHE.                                                                                                                                                                                                                                               |
+| `JHE_CLIENT_ID`          | Yes      | The broker's **confidential** OAuth client ID at JHE (server-side only; never given to end users or LLM clients).                                                                                                                                                                                                                                         |
+| `JHE_CLIENT_SECRET`      | Yes      | The broker's confidential client secret at JHE. If you register the client by hand, JHE generates this value: django-oauth-toolkit pre-fills the **Client secret** field on the registration form (see [Registering the OAuth Client](#registering-the-oauth-client-in-jhe)), and copy it immediately because it is hashed on save and never shown again. |
+| `MCP_RESOURCE_URL`       | Yes      | Public URL of this MCP server (e.g. `https://<your-mcp-host>`). Must be the server's own public URL. **If unset it silently defaults to `http://localhost:8401`** rather than erroring - so every deployment must set it, or its discovery metadata (RFC 9728 / RFC 8414) will advertise localhost instead of itself.                                     |
+| `MCP_BROKER_KEY`         | Yes      | Random secret used to encrypt OAuth state and authorization codes. **Must be at least 32 characters** or the server refuses to start. Generate with `python -c "import secrets; print(secrets.token_urlsafe(32))"` (yields ~43 characters).                                                                                                               |
+| `MCP_ALLOWED_REDIRECTS`  | No       | Comma-separated list of non-loopback redirect URIs to allow (for additional MCP client types).                                                                                                                                                                                                                                                            |
+| `MCP_HTTP_PORT`          | No       | Port the HTTP server listens on (default: `8401`).                                                                                                                                                                                                                                                                                                        |
+| `MCP_REQUIRE_AUDIENCE`   | No       | When `true`, reject tokens whose audience can't be confirmed via JHE introspection (fail closed). Default `false` (dev): fall back to userinfo-only validation. Set `true` in production.                                                                                                                                                                 |
+| `MCP_SSL_CERTFILE`       | No       | Path to the PEM certificate (or certificate chain) the server presents over HTTPS. Set it together with `MCP_SSL_KEYFILE`. With only one set, the server refuses to start. With neither, it serves plain HTTP.                                                                                                                                            |
+| `MCP_SSL_KEYFILE`        | No       | Path to the certificate's PEM private key, without a passphrase.                                                                                                                                                                                                                                                                                          |
+| `JHE_AUTHORIZE_ENDPOINT` | No       | JHE's authorization endpoint (default: `<JHE_BASE_URL>/o/authorize/`). Set it when the user's browser reaches JHE at a different address than the MCP server does, as in the local Docker stack.                                                                                                                                                          |
+| `JHE_TOKEN_ENDPOINT`     | No       | JHE's token endpoint (default: `<JHE_BASE_URL>/o/token/`).                                                                                                                                                                                                                                                                                                |
+| `JHE_USERINFO_ENDPOINT`  | No       | JHE's userinfo endpoint (default: `<JHE_BASE_URL>/o/userinfo/`).                                                                                                                                                                                                                                                                                          |
+| `JHE_REDIRECT_URI`       | No       | Callback for the local stdio server only (default: `http://localhost:8765/callback`). The HTTP server uses `<MCP_RESOURCE_URL>/oauth/callback` instead.                                                                                                                                                                                                   |
 
 ## Connecting an LLM Client
 
@@ -201,30 +215,15 @@ To stand it up against a running JHE instance:
 
 To run against a different JHE, change `JHE_BASE_URL` (and the matching client credentials) and redeploy.
 
-### Reference deployment (Fly.io)
-
-The hosted instance runs on [Fly.io](https://fly.io) (app `jhe-mcp`), using the `fly.toml` in the `mcp_server/` directory. Set the secrets from [Configuration](#configuration), then:
-
-```bash
-fly secrets set -a jhe-mcp \
-  JHE_CLIENT_ID=<client_id> \
-  JHE_CLIENT_SECRET=<client_secret> \
-  MCP_BROKER_KEY=$(python -c "import secrets; print(secrets.token_urlsafe(32))") \
-  MCP_RESOURCE_URL=https://jhe-mcp.fly.dev
-
-fly deploy -a jhe-mcp    # build from uv.lock + deploy
-fly logs   -a jhe-mcp    # tail logs
-fly status -a jhe-mcp    # machine / image status
-```
-
 ## Tools
 
 The MCP server exposes the following tools to LLM clients. Every tool runs as the authenticated user and only returns data that user is authorized to see.
 
 The observation and patient-search tools use JHE's FHIR search support (the `date` search parameter, `_summary=count`, `_sort`, and the Patient search parameters). **Deploy order matters:** roll out a JHE backend that has this search support before deploying the MCP server against it — an older backend silently ignores unknown search parameters, which corrupts sorted queries rather than merely widening date windows. When the backend publishes a CapabilityStatement (`/FHIR/R5/metadata`), the MCP server checks requested search parameters against it and returns a clear error for unsupported ones instead of letting them be silently ignored; against a backend without the endpoint it falls back to sending them as-is.
 
-**Studies:**
+**Organizations and studies:**
 
+- **`list_organizations`** - Lists the organizations the authenticated user can see, with each one's type, parent organization and the user's role there (if any).
 - **`get_study_count`** - Returns the total number of studies the authenticated user can access.
 - **`list_studies`** - Lists all studies visible to the authenticated user, with key metadata.
 - **`get_study_metadata`** - Retrieves detailed metadata for a specific study by ID.
@@ -232,9 +231,15 @@ The observation and patient-search tools use JHE's FHIR search support (the `dat
 
 **Patients:**
 
-- **`search_patients`** - Finds patients by `name`/`family`/`given` (case-insensitive prefix match; a comma ORs values) and/or `birthdate` (`YYYY-MM-DD`, optional `ge`/`le`/`gt`/`lt` prefix), returning a page of slim demographics. At least one criterion is required; `limit` is capped at 1000.
+- **`search_patients`** - Finds patients by `name`/`family`/`given` (case-insensitive prefix match; a comma ORs values), `birthdate` (`YYYY-MM-DD`, optional `ge`/`le`/`gt`/`lt` prefix) and/or `identifier` (exact match on an external ID such as an MRN), returning a page of slim demographics. At least one criterion is required; `limit` is capped at 1000.
 - **`get_patient_demographics`** - Returns demographic information for a specific patient by patient ID.
 - **`get_patient_date_range`** - Returns the earliest and latest observation dates and total count for a patient, using two small server-side sorted probes (no paging through records).
+- **`get_patient_consents`** - Returns what a patient has agreed to share, per study, including the studies still waiting for an answer.
+
+**Clinical records:**
+
+- **`summarize_patient_records`** - Returns how many imported records a patient has of each FHIR resource type (`{resource_type: count}`). Covers records imported from an EHR or a questionnaire, not device observations.
+- **`get_patient_records`** - Fetches one page of a patient's imported records of one FHIR resource type (e.g. `Condition`, `MedicationRequest`, `QuestionnaireResponse`), as raw FHIR.
 
 **Observations:**
 
